@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {randomUUID} from 'node:crypto';
+import {learningApi} from '../worker/learning-api.ts';
+const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync('drizzle/0000_learning.sql','utf8'));
+const DB={prepare(sql){return{sql,args:[],bind(...args){this.args=args;return this}}},async batch(qs){sqlite.exec('BEGIN');try{const rows=qs.map(q=>{const s=sqlite.prepare(q.sql);if(/^SELECT/i.test(q.sql))return{results:s.all(...q.args)};s.run(...q.args);return{results:[]}});sqlite.exec('COMMIT');return rows}catch(e){sqlite.exec('ROLLBACK');throw e}}};
+const origin='https://test.example';let visitor=randomUUID(),session=randomUUID();
+async function call(data,orig=origin){return learningApi(new Request(origin+'/api/events',{method:'POST',headers:{'Origin':orig,'Content-Type':'application/json'},body:JSON.stringify(data)}),{DB})}
+const payload={visitor,session,reads:[1,2],answers:[{lesson:1,choice:1}]};
+let a=await(await call(payload)).json(),b=await(await call(payload)).json();assert.deepEqual(a,b);assert.deepEqual(a.stats,{visitors:1,visits:1,learners:1,completions:0});
+let all={...payload,reads:Array.from({length:100},(_,i)=>i+1),answers:Array.from({length:100},(_,i)=>({lesson:i+1,choice:1}))};a=await(await call(all)).json();b=await(await call(all)).json();assert.deepEqual(a,b);assert.equal(a.stats.completions,1);assert.equal(sqlite.prepare('SELECT count(*) AS n FROM answers').get().n,100);
+assert.equal((await call(all,'https://untrusted.example')).status,403);assert.equal((await call({...payload,reads:[101]})).status,400);assert.equal((await call({...payload,answers:[{lesson:1,choice:9}]})).status,400);
+const elements=new Map(),storage=new Map();const el=id=>{if(!elements.has(id))elements.set(id,{textContent:'',checked:false,classList:{add(){},remove(){},toggle(){}},setAttribute(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){}});return elements.get(id)};
+const state={done:new Set(Array.from({length:99},(_,i)=>i+1)),stars:new Set(),answers:{},current:100,quizMode:true,sound:false,celebrated:false};
+const context=vm.createContext({state,$:el,$$:()=>[],QUIZZES:Object.fromEntries(Array.from({length:100},(_,i)=>[i+1,{answer:1}])),window:{},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},crypto:{randomUUID},location:{origin,hostname:'test.example'},document:{addEventListener(){},visibilityState:'visible'},IntersectionObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},fetch:async()=>({ok:true,json:async()=>({stats:{visitors:1,visits:1,learners:1,completions:1}})}),persist(){},updateProgress(){},notify(){},render(){},answerMessage:(n,c)=>String(c),console});
+context.window=context;
+vm.runInContext(readFileSync('public/learning.js','utf8'),context);assert.notEqual(el('#congrats').open,true);vm.runInContext('markRead(100)',context);assert.equal(state.done.size,100);assert.equal(el('#congrats').open,true);assert.equal(state.celebrated,true);el('#congrats').open=false;vm.runInContext('celebrate()',context);assert.equal(el('#congrats').open,false);vm.runInContext('chooseAnswer(100,2)',context);assert.equal(state.answers[100],2);
+console.log('PASS: cumulative stats, visit and completion deduplication, 100 answers, origin/input validation, 99/100 completion boundary, one-time celebration, choice storage');
