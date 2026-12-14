@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const groups=[{id:'all',name:'전체 학습',range:'01–100',test:()=>true},{id:'safety',name:'안전운행',range:'01–30',test:n=>n<=30},{id:'law',name:'교통·운수 법규',range:'31–60',test:n=>n>=31&&n<=60},{id:'cargo',name:'화물취급',range:'61–85',test:n=>n>=61&&n<=85},{id:'service',name:'운송서비스·물류',range:'86–100',test:n=>n>=86}];
 const key='fes-truck-study-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
-const state={mode:'slide',group:'all',query:'',onlySaved:false,current:Number(saved.current)||1,done:new Set(saved.done||[]),stars:new Set(saved.stars||[]),quizMode:saved.quizMode!==false,sound:saved.sound!==false,answers:saved.answers||{},celebrated:!!saved.celebrated};
+const state={mode:'scroll',group:'all',query:'',onlySaved:false,current:Number(saved.current)||1,done:new Set(saved.done||[]),stars:new Set(saved.stars||[]),quizMode:saved.quizMode!==false,sound:saved.sound!==false,answers:saved.answers||{},celebrated:!!saved.celebrated};
 let observer,touchStart=null,toastTimer;
 const pad=n=>String(n).padStart(2,'0');
 function persist(){try{localStorage.setItem(key,JSON.stringify({current:state.current,done:[...state.done],stars:[...state.stars],quizMode:state.quizMode,sound:state.sound,answers:state.answers,celebrated:state.celebrated}))}catch{}}
