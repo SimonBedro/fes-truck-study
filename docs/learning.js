@@ -15,7 +15,7 @@ function chooseAnswer(n,choice){if(!state.quizMode)return;state.answers[n]=choic
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.choice)chooseAnswer(Number(b.dataset.lesson),Number(b.dataset.choice));if(b.dataset.retry){const n=Number(b.dataset.retry);delete state.answers[n];persist();render();if($('#zoom').open)openZoom(n)}});
 $('#quizMode').onchange=e=>{state.quizMode=e.target.checked;persist();$('#zoom').close();render();notify(state.quizMode?'보기를 선택하면 정답이 공개됩니다.':'읽기 모드: 정답을 함께 볼 수 있습니다.')};
 $('#soundToggle').onclick=()=>{state.sound=!state.sound;persist();setupLearning();if(state.sound)playSound()};$('#closeCongrats').onclick=()=>$('#congrats').close();
-const toolbar=$('.toolbar'),menuToggle=$('#menuToggle');let collapsed=false;try{collapsed=localStorage.getItem('fes-menu-collapsed')==='true'}catch{}
+const toolbar=$('.toolbar'),menuToggle=$('#menuToggle');let collapsed=true;
 function setMenuCollapsed(value){collapsed=value;toolbar.classList.toggle('collapsed',value);menuToggle.setAttribute('aria-expanded',!value);menuToggle.textContent=value?'학습 메뉴 펼치기':'학습 메뉴 접기';try{localStorage.setItem('fes-menu-collapsed',value)}catch{}}
 menuToggle.onclick=()=>setMenuCollapsed(!collapsed);setMenuCollapsed(collapsed);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){for(const t of readTimers.values())clearTimeout(t);readTimers.clear()}else setupLearning()});
